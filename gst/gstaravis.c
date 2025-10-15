@@ -42,6 +42,72 @@
 #include <string.h>
 #include <stdio.h>
 
+// 定义自定义元数据结构
+typedef struct {
+	GstMeta meta;
+	guint32 frame_count;
+	guint32 trigger_count;
+} GstFrameHeaderMeta;
+
+// 声明元数据 API 函数
+GType gst_frame_header_meta_api_get_type (void);
+const GstMetaInfo *gst_frame_header_meta_get_info (void);
+
+// 定义元数据 API 类型宏
+#define GST_FRAME_HEADER_META_API_TYPE (gst_frame_header_meta_api_get_type ())
+#define gst_buffer_get_frame_header_meta(b) \
+	((GstFrameHeaderMeta *) gst_buffer_get_meta ((b), GST_FRAME_HEADER_META_API_TYPE))
+
+// 实现元数据 API
+static gboolean
+gst_frame_header_meta_init (GstFrameHeaderMeta *meta, gpointer params, GstBuffer *buffer)
+{
+	meta->frame_count = 0;
+	meta->trigger_count = 0;
+	return TRUE;
+}
+
+static void
+gst_frame_header_meta_free (GstFrameHeaderMeta *meta, GstBuffer *buffer)
+{
+	// 无动态分配资源，无需特别释放
+}
+
+static gboolean
+gst_frame_header_meta_transform (GstBuffer *dest, GstFrameHeaderMeta *meta, GstBuffer *src, GQuark type, gpointer data)
+{
+	// 如果需要支持缓冲区转换，可以在这里实现
+	return FALSE;
+}
+
+GType
+gst_frame_header_meta_api_get_type (void)
+{
+	static GType type = 0;
+	if (g_once_init_enter (&type)) {
+		static const gchar *tags[] = { NULL };
+		GType _type = gst_meta_api_type_register ("GstFrameHeaderMetaAPI", tags);
+		g_once_init_leave (&type, _type);
+	}
+	return type;
+}
+
+const GstMetaInfo *
+gst_frame_header_meta_get_info (void)
+{
+	static const GstMetaInfo *meta_info = NULL;
+	if (g_once_init_enter (&meta_info)) {
+		const GstMetaInfo *mi = gst_meta_register (GST_FRAME_HEADER_META_API_TYPE,
+							   "GstFrameHeaderMeta",
+							   sizeof (GstFrameHeaderMeta),
+							   (GstMetaInitFunction) gst_frame_header_meta_init,
+							   (GstMetaFreeFunction) gst_frame_header_meta_free,
+							   (GstMetaTransformFunction) gst_frame_header_meta_transform);
+		g_once_init_leave (&meta_info, mi);
+	}
+	return meta_info;
+}
+
 /* TODO: Add l10n */
 #define _(x) (x)
 
@@ -584,24 +650,6 @@ gst_aravis_create (GstPushSrc *push_src, GstBuffer **buffer)
 	arv_row_stride = width * ARV_PIXEL_FORMAT_BIT_PER_PIXEL (arv_buffer_get_image_pixel_format (arv_buffer)) / 8;
 	timestamp_ns = arv_buffer_get_timestamp (arv_buffer);
 
-	// 提取前8个字节（帧序号和触发序号）
-	if (buffer_size >= 8) {
-		guint32 frame_index = GST_READ_UINT32_LE (data);
-		guint32 trigger_index = GST_READ_UINT32_LE (data + 4);
-
-		// 创建自定义元数据
-		GstStructure *s = gst_structure_new ("frame-header",
-						     "frame-index", G_TYPE_UINT, frame_index,
-						     "trigger-index", G_TYPE_UINT, trigger_index,
-						     NULL);
-
-		// 将元数据添加到缓冲区
-		GstMeta *meta = gst_buffer_add_meta (buffer, GST_META_API_TYPE, s);
-		if (!meta) {
-			GST_WARNING ("Failed to add frame header metadata");
-		}
-	}
-
 	/* Gstreamer requires row stride to be a multiple of 4 */
 	if ((arv_row_stride & 0x3) != 0) {
 		int gst_row_stride;
@@ -621,6 +669,25 @@ gst_aravis_create (GstPushSrc *push_src, GstBuffer **buffer)
 	} else {
 		// FIXME Should arv_stream_push_buffer when the GstBuffer is destroyed
 		*buffer = gst_buffer_new_wrapped_full (0, buffer_data, buffer_size, 0, buffer_size, NULL, NULL);
+	}
+
+	// 提取前8个字节（帧序号和触发序号）
+	if (buffer_size >= 8) {
+		guint32 frame_count = GST_READ_UINT32_LE (buffer_data);
+		guint32 trigger_count = GST_READ_UINT32_LE (buffer_data + 4);
+
+		// 添加自定义元数据
+		GstFrameHeaderMeta *meta = (GstFrameHeaderMeta *) gst_buffer_add_meta (
+			*buffer, gst_frame_header_meta_get_info (), NULL);
+
+		if (meta) {
+			meta->frame_count = frame_count;
+			meta->trigger_count = trigger_count;
+			GST_INFO ("Added frame header metadata: frame_count=%u, trigger_count=%u",
+				  frame_count, trigger_count);
+		} else {
+			GST_WARNING ("Failed to add frame header metadata");
+		}
 	}
 
 	if (!base_src_does_timestamp) {
@@ -1188,6 +1255,10 @@ gst_aravis_class_init (GstAravisClass *klass)
 static gboolean
 plugin_init (GstPlugin *plugin)
 {
+	// 确保元数据信息已初始化（不需要显式注册）
+	// 这行代码会触发元数据信息的初始化
+	(void) gst_frame_header_meta_get_info ();
+
 	return gst_element_register (plugin, "aravissrc", GST_RANK_NONE, GST_TYPE_ARAVIS);
 }
 
