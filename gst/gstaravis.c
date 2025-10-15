@@ -45,83 +45,81 @@
 /* TODO: Add l10n */
 #define _(x) (x)
 
-#define GST_ARAVIS_DEFAULT_N_BUFFERS		50
-#define GST_ARAVIS_BUFFER_TIMEOUT_DEFAULT	2000000
+#define GST_ARAVIS_DEFAULT_N_BUFFERS 50
+#define GST_ARAVIS_BUFFER_TIMEOUT_DEFAULT 2000000
 
 GST_DEBUG_CATEGORY_STATIC (aravis_debug);
 #define GST_CAT_DEFAULT aravis_debug
 
-enum
-{
-  PROP_CAMERA_NAME = 1,
-  PROP_CAMERA,
-  PROP_GAIN,
-  PROP_GAIN_AUTO,
-  PROP_EXPOSURE,
-  PROP_EXPOSURE_AUTO,
-  PROP_H_BINNING,
-  PROP_V_BINNING,
-  PROP_OFFSET_X,
-  PROP_OFFSET_Y,
-  PROP_PACKET_DELAY,
-  PROP_PACKET_SIZE,
-  PROP_AUTO_PACKET_SIZE,
-  PROP_PACKET_RESEND,
-  PROP_FEATURES,
-  PROP_NUM_ARV_BUFFERS,
-  PROP_USB_MODE,
-  PROP_STREAM,
-  PROP_TRIGGER,
-  N_PROPERTIES
+enum {
+	PROP_CAMERA_NAME = 1,
+	PROP_CAMERA,
+	PROP_GAIN,
+	PROP_GAIN_AUTO,
+	PROP_EXPOSURE,
+	PROP_EXPOSURE_AUTO,
+	PROP_H_BINNING,
+	PROP_V_BINNING,
+	PROP_OFFSET_X,
+	PROP_OFFSET_Y,
+	PROP_PACKET_DELAY,
+	PROP_PACKET_SIZE,
+	PROP_AUTO_PACKET_SIZE,
+	PROP_PACKET_RESEND,
+	PROP_FEATURES,
+	PROP_NUM_ARV_BUFFERS,
+	PROP_USB_MODE,
+	PROP_STREAM,
+	PROP_TRIGGER,
+	N_PROPERTIES
 };
 
 static GParamSpec *properties[N_PROPERTIES];
 
-enum
-{
-  /* actions */
-  SIGNAL_SOFTWARE_TRIGGER,
-  LAST_SIGNAL
+enum {
+	/* actions */
+	SIGNAL_SOFTWARE_TRIGGER,
+	LAST_SIGNAL
 };
 
 static guint gst_aravis_signals[LAST_SIGNAL] = { 0 };
 
-#define GST_TYPE_ARV_AUTO (gst_arv_auto_get_type())
+#define GST_TYPE_ARV_AUTO (gst_arv_auto_get_type ())
+
 static GType
 gst_arv_auto_get_type (void)
 {
 	static GType arv_auto_type = 0;
 
 	static const GEnumValue arv_autos[] = {
-		{ARV_AUTO_OFF, "Off", "off"},
-		{ARV_AUTO_ONCE, "Once", "once"},
-		{ARV_AUTO_CONTINUOUS, "Continuous", "on"},
-		{0, NULL, NULL},
+		{ ARV_AUTO_OFF, "Off", "off" },
+		{ ARV_AUTO_ONCE, "Once", "once" },
+		{ ARV_AUTO_CONTINUOUS, "Continuous", "on" },
+		{ 0, NULL, NULL },
 	};
 
-	if (!arv_auto_type)
-	{
-		arv_auto_type = g_enum_register_static("GstArvAuto", arv_autos);
+	if (!arv_auto_type) {
+		arv_auto_type = g_enum_register_static ("GstArvAuto", arv_autos);
 	}
 	return arv_auto_type;
 }
 
-#define GST_TYPE_ARV_USB_MODE (gst_arv_usb_mode_get_type())
+#define GST_TYPE_ARV_USB_MODE (gst_arv_usb_mode_get_type ())
+
 static GType
 gst_arv_usb_mode_get_type (void)
 {
 	static GType arv_usb_mode_type = 0;
 
 	static const GEnumValue arv_usb_modes[] = {
-		{ARV_UV_USB_MODE_SYNC, "Synchronous", "sync"},
-		{ARV_UV_USB_MODE_ASYNC, "Asynchronous", "async"},
-		{ARV_UV_USB_MODE_DEFAULT, "Default", "default"},
-		{0, NULL, NULL},
+		{ ARV_UV_USB_MODE_SYNC, "Synchronous", "sync" },
+		{ ARV_UV_USB_MODE_ASYNC, "Asynchronous", "async" },
+		{ ARV_UV_USB_MODE_DEFAULT, "Default", "default" },
+		{ 0, NULL, NULL },
 	};
 
-	if (!arv_usb_mode_type)
-	{
-		arv_usb_mode_type = g_enum_register_static("GstArvUsbMode", arv_usb_modes);
+	if (!arv_usb_mode_type) {
+		arv_usb_mode_type = g_enum_register_static ("GstArvUsbMode", arv_usb_modes);
 	}
 	return arv_usb_mode_type;
 }
@@ -161,7 +159,7 @@ gst_aravis_get_all_camera_caps (GstAravis *gst_aravis, GError **error)
 	if (!local_error) pixel_formats = arv_camera_dup_available_pixel_formats (gst_aravis->camera, &n_pixel_formats,
 										  &local_error);
 	use_frame_rate = arv_camera_is_frame_rate_available (gst_aravis->camera, NULL) &&
-                gst_aravis->trigger_source == NULL;
+			 gst_aravis->trigger_source == NULL;
 
 	if (use_frame_rate) {
 		if (!local_error) arv_camera_get_frame_rate_bounds (gst_aravis->camera,
@@ -206,9 +204,9 @@ gst_aravis_get_all_camera_caps (GstAravis *gst_aravis, GError **error)
 }
 
 static GstCaps *
-gst_aravis_get_caps (GstBaseSrc * src, GstCaps * filter)
+gst_aravis_get_caps (GstBaseSrc *src, GstCaps *filter)
 {
-	GstAravis* gst_aravis = GST_ARAVIS(src);
+	GstAravis *gst_aravis = GST_ARAVIS (src);
 	GstCaps *caps;
 
 	GST_OBJECT_LOCK (gst_aravis);
@@ -227,7 +225,7 @@ static gboolean
 gst_aravis_set_caps (GstBaseSrc *src, GstCaps *caps)
 {
 	GError *error = NULL;
-	GstAravis* gst_aravis = GST_ARAVIS(src);
+	GstAravis *gst_aravis = GST_ARAVIS (src);
 	GstStructure *structure;
 	ArvPixelFormat pixel_format;
 	gint height, width;
@@ -253,8 +251,8 @@ gst_aravis_set_caps (GstBaseSrc *src, GstCaps *caps)
 	if (error)
 		goto errored;
 
-        width = current_width;
-        height = current_height;
+	width = current_width;
+	height = current_height;
 
 	is_frame_rate_available = arv_camera_is_frame_rate_available (gst_aravis->camera, NULL);
 	is_gain_available = arv_camera_is_gain_available (gst_aravis->camera, NULL);
@@ -284,15 +282,15 @@ gst_aravis_set_caps (GstBaseSrc *src, GstCaps *caps)
 	if (!error) arv_camera_set_pixel_format (gst_aravis->camera, pixel_format, &error);
 	if (!error) arv_camera_set_binning (gst_aravis->camera, gst_aravis->h_binning, gst_aravis->v_binning, &error);
 	if (!error) {
-                if (width != current_width || height != current_height)
-                        arv_camera_set_region (gst_aravis->camera,
-                                               gst_aravis->offset_x, gst_aravis->offset_y,
-                                               width, height, &error);
-                else
-                        arv_camera_set_region (gst_aravis->camera,
-                                               gst_aravis->offset_x, gst_aravis->offset_y,
-                                               -1, -1, &error);
-        }
+		if (width != current_width || height != current_height)
+			arv_camera_set_region (gst_aravis->camera,
+					       gst_aravis->offset_x, gst_aravis->offset_y,
+					       width, height, &error);
+		else
+			arv_camera_set_region (gst_aravis->camera,
+					       gst_aravis->offset_x, gst_aravis->offset_y,
+					       -1, -1, &error);
+	}
 
 	if (!error && arv_camera_is_gv_device (gst_aravis->camera)) {
 		if (gst_aravis->packet_delay >= 0) {
@@ -301,7 +299,7 @@ gst_aravis_set_caps (GstBaseSrc *src, GstCaps *caps)
 			if (!error) delay = arv_camera_gv_get_packet_delay (gst_aravis->camera, &error);
 			if (!error && delay != gst_aravis->packet_delay)
 				GST_WARNING_OBJECT (gst_aravis, "Packet delay is %" G_GINT64_FORMAT " ns instead of %" G_GINT64_FORMAT,
-					delay, gst_aravis->packet_delay);
+						    delay, gst_aravis->packet_delay);
 		}
 		if (!error && gst_aravis->packet_size > 0)
 			arv_camera_gv_set_packet_size (gst_aravis->camera, gst_aravis->packet_size, &error);
@@ -312,14 +310,14 @@ gst_aravis_set_caps (GstBaseSrc *src, GstCaps *caps)
 	if (!error && frame_rate != NULL) {
 
 		gst_aravis->frame_rate = (double) gst_value_get_fraction_numerator (frame_rate) /
-			(double) gst_value_get_fraction_denominator (frame_rate);
+					 (double) gst_value_get_fraction_denominator (frame_rate);
 
 		GST_DEBUG_OBJECT (gst_aravis, "Frame rate = %g Hz", gst_aravis->frame_rate);
 		arv_camera_set_frame_rate (gst_aravis->camera, gst_aravis->frame_rate, &error);
 
 		if (gst_aravis->frame_rate > 0.0)
 			gst_aravis->buffer_timeout_us = MAX (GST_ARAVIS_BUFFER_TIMEOUT_DEFAULT,
-                                                 3e6 / gst_aravis->frame_rate);
+							     3e6 / gst_aravis->frame_rate);
 		else
 			gst_aravis->buffer_timeout_us = GST_ARAVIS_BUFFER_TIMEOUT_DEFAULT;
 	} else
@@ -333,7 +331,7 @@ gst_aravis_set_caps (GstBaseSrc *src, GstCaps *caps)
 
 	if (is_gain_auto_available && !error && gst_aravis->gain_auto_set) {
 		arv_camera_set_gain_auto (gst_aravis->camera, gst_aravis->gain_auto, &error);
-		GST_DEBUG_OBJECT (gst_aravis, "Auto Gain = %s", arv_auto_to_string(gst_aravis->gain_auto));
+		GST_DEBUG_OBJECT (gst_aravis, "Auto Gain = %s", arv_auto_to_string (gst_aravis->gain_auto));
 	}
 	if (is_gain_available && gst_aravis->gain_auto == ARV_AUTO_OFF) {
 		if (gst_aravis->gain >= 0) {
@@ -347,7 +345,7 @@ gst_aravis_set_caps (GstBaseSrc *src, GstCaps *caps)
 
 	if (is_exposure_auto_available && !error && gst_aravis->exposure_auto_set) {
 		arv_camera_set_exposure_time_auto (gst_aravis->camera, gst_aravis->exposure_auto, &error);
-		GST_DEBUG_OBJECT (gst_aravis, "Auto Exposure = %s", arv_auto_to_string(gst_aravis->exposure_auto));
+		GST_DEBUG_OBJECT (gst_aravis, "Auto Exposure = %s", arv_auto_to_string (gst_aravis->exposure_auto));
 	}
 	if (is_exposure_time_available && gst_aravis->exposure_auto == ARV_AUTO_OFF) {
 		if (gst_aravis->exposure_time_us > 0.0) {
@@ -396,10 +394,10 @@ gst_aravis_set_caps (GstBaseSrc *src, GstCaps *caps)
 errored:
 	GST_OBJECT_UNLOCK (gst_aravis);
 	GST_ELEMENT_ERROR (gst_aravis, RESOURCE, WRITE,
-		(_("Could not set caps on camera \"%s\": %s"),
-			gst_aravis->camera_name ? gst_aravis->camera_name : "",
-			error->message),
-		(NULL));
+			   (_ ("Could not set caps on camera \"%s\": %s"),
+			    gst_aravis->camera_name ? gst_aravis->camera_name : "",
+			    error->message),
+			   (NULL));
 	g_error_free (error);
 	goto unref;
 
@@ -412,10 +410,11 @@ unref:
 }
 
 static void
-gst_aravis_software_trigger (GstAravis *src) {
-        if (ARV_IS_CAMERA (src->camera)) {
-                arv_camera_software_trigger(src->camera, NULL);
-        }
+gst_aravis_software_trigger (GstAravis *src)
+{
+	if (ARV_IS_CAMERA (src->camera)) {
+		arv_camera_software_trigger (src->camera, NULL);
+	}
 }
 
 static gboolean
@@ -426,18 +425,17 @@ gst_aravis_init_camera (GstAravis *gst_aravis, gboolean *notify, GError **error)
 	if (gst_aravis->camera != NULL) {
 		g_object_unref (gst_aravis->camera);
 		if (notify != NULL)
-                        *notify = TRUE;
-        } else
-                if (notify != NULL)
-                        *notify = FALSE;
+			*notify = TRUE;
+	} else if (notify != NULL)
+		*notify = FALSE;
 
 	gst_aravis->camera = arv_camera_new (gst_aravis->camera_name, &local_error);
 
 	if (!local_error) arv_camera_get_region (gst_aravis->camera, &gst_aravis->offset_x,
-                                                 &gst_aravis->offset_y, NULL, NULL, &local_error);
+						 &gst_aravis->offset_y, NULL, NULL, &local_error);
 	if (!local_error) gst_aravis->payload = 0;
 	if (!local_error && arv_camera_is_uv_device (gst_aravis->camera))
-                arv_camera_uv_set_usb_mode (gst_aravis->camera, gst_aravis->usb_mode);
+		arv_camera_uv_set_usb_mode (gst_aravis->camera, gst_aravis->usb_mode);
 	if (!local_error && gst_aravis->trigger_source != NULL)
 		arv_camera_set_trigger (gst_aravis->camera, gst_aravis->trigger_source, &local_error);
 
@@ -447,8 +445,8 @@ gst_aravis_init_camera (GstAravis *gst_aravis, gboolean *notify, GError **error)
 		return FALSE;
 	}
 
-        if (notify != NULL)
-                *notify = TRUE;
+	if (notify != NULL)
+		*notify = TRUE;
 
 	return TRUE;
 }
@@ -458,16 +456,16 @@ gst_aravis_init_error (GstAravis *gst_aravis, GError *error)
 {
 	if (error->domain == ARV_DEVICE_ERROR && error->code == ARV_DEVICE_ERROR_NOT_FOUND) {
 		GST_ELEMENT_ERROR (gst_aravis, RESOURCE, NOT_FOUND,
-			(_("Could not find camera \"%s\": %s"),
-			 gst_aravis->camera_name ? gst_aravis->camera_name : "",
-			 error->message),
-			(NULL));
+				   (_ ("Could not find camera \"%s\": %s"),
+				    gst_aravis->camera_name ? gst_aravis->camera_name : "",
+				    error->message),
+				   (NULL));
 	} else {
 		GST_ELEMENT_ERROR (gst_aravis, RESOURCE, READ,
-			(_("Could not read camera \"%s\": %s"),
-			 gst_aravis->camera_name ? gst_aravis->camera_name : "",
-			 error->message),
-			(NULL));
+				   (_ ("Could not read camera \"%s\": %s"),
+				    gst_aravis->camera_name ? gst_aravis->camera_name : "",
+				    error->message),
+				   (NULL));
 	}
 
 	g_error_free (error);
@@ -479,12 +477,12 @@ gst_aravis_start (GstBaseSrc *src)
 	GError *error = NULL;
 	gboolean result = TRUE;
 	gboolean notify = FALSE;
-	GstAravis* gst_aravis = GST_ARAVIS(src);
+	GstAravis *gst_aravis = GST_ARAVIS (src);
 
-        if (gst_aravis->camera_name != NULL)
-                GST_LOG_OBJECT (gst_aravis, "Open camera '%s'", gst_aravis->camera_name);
-        else
-                GST_LOG_OBJECT (gst_aravis, "Open first available camera");
+	if (gst_aravis->camera_name != NULL)
+		GST_LOG_OBJECT (gst_aravis, "Open camera '%s'", gst_aravis->camera_name);
+	else
+		GST_LOG_OBJECT (gst_aravis, "Open first available camera");
 
 	GST_OBJECT_LOCK (gst_aravis);
 	if (gst_aravis->camera == NULL)
@@ -494,20 +492,19 @@ gst_aravis_start (GstBaseSrc *src)
 	GST_OBJECT_UNLOCK (gst_aravis);
 
 	if (notify)
-                g_object_notify_by_pspec (G_OBJECT (gst_aravis), properties[PROP_CAMERA]);
+		g_object_notify_by_pspec (G_OBJECT (gst_aravis), properties[PROP_CAMERA]);
 
 	if (error)
-                gst_aravis_init_error (gst_aravis, error);
+		gst_aravis_init_error (gst_aravis, error);
 
 	return result;
 }
 
-
 static gboolean
-gst_aravis_stop( GstBaseSrc * src )
+gst_aravis_stop (GstBaseSrc *src)
 {
 	GError *error = NULL;
-	GstAravis* gst_aravis = GST_ARAVIS(src);
+	GstAravis *gst_aravis = GST_ARAVIS (src);
 	ArvCamera *camera;
 	ArvStream *stream;
 	GstCaps *all_caps;
@@ -538,8 +535,7 @@ gst_aravis_stop( GstBaseSrc * src )
 }
 
 static void
-gst_aravis_get_times (GstBaseSrc * basesrc, GstBuffer * buffer,
-		      GstClockTime * start, GstClockTime * end)
+gst_aravis_get_times (GstBaseSrc *basesrc, GstBuffer *buffer, GstClockTime *start, GstClockTime *end)
 {
 	if (gst_base_src_is_live (basesrc)) {
 		GstClockTime timestamp = GST_BUFFER_PTS (buffer);
@@ -559,7 +555,7 @@ gst_aravis_get_times (GstBaseSrc * basesrc, GstBuffer * buffer,
 }
 
 static GstFlowReturn
-gst_aravis_create (GstPushSrc * push_src, GstBuffer ** buffer)
+gst_aravis_create (GstPushSrc *push_src, GstBuffer **buffer)
 {
 	GstAravis *gst_aravis;
 	int arv_row_stride;
@@ -571,7 +567,7 @@ gst_aravis_create (GstPushSrc * push_src, GstBuffer ** buffer)
 	ArvBuffer *arv_buffer = NULL;
 
 	gst_aravis = GST_ARAVIS (push_src);
-	base_src_does_timestamp = gst_base_src_get_do_timestamp(GST_BASE_SRC(push_src));
+	base_src_does_timestamp = gst_base_src_get_do_timestamp (GST_BASE_SRC (push_src));
 
 	GST_OBJECT_LOCK (gst_aravis);
 
@@ -587,6 +583,24 @@ gst_aravis_create (GstPushSrc * push_src, GstBuffer ** buffer)
 	arv_buffer_get_image_region (arv_buffer, NULL, NULL, &width, &height);
 	arv_row_stride = width * ARV_PIXEL_FORMAT_BIT_PER_PIXEL (arv_buffer_get_image_pixel_format (arv_buffer)) / 8;
 	timestamp_ns = arv_buffer_get_timestamp (arv_buffer);
+
+	// 提取前8个字节（帧序号和触发序号）
+	if (buffer_size >= 8) {
+		guint32 frame_index = GST_READ_UINT32_LE (data);
+		guint32 trigger_index = GST_READ_UINT32_LE (data + 4);
+
+		// 创建自定义元数据
+		GstStructure *s = gst_structure_new ("frame-header",
+						     "frame-index", G_TYPE_UINT, frame_index,
+						     "trigger-index", G_TYPE_UINT, trigger_index,
+						     NULL);
+
+		// 将元数据添加到缓冲区
+		GstMeta *meta = gst_buffer_add_meta (buffer, GST_META_API_TYPE, s);
+		if (!meta) {
+			GST_WARNING ("Failed to add frame header metadata");
+		}
+	}
 
 	/* Gstreamer requires row stride to be a multiple of 4 */
 	if ((arv_row_stride & 0x3) != 0) {
@@ -632,7 +646,7 @@ error:
 }
 
 static GstCaps *
-gst_aravis_fixate_caps (GstBaseSrc * bsrc, GstCaps * caps)
+gst_aravis_fixate_caps (GstBaseSrc *bsrc, GstCaps *caps)
 {
 	GError *error = NULL;
 	GstAravis *gst_aravis = GST_ARAVIS (bsrc);
@@ -648,7 +662,7 @@ gst_aravis_fixate_caps (GstBaseSrc * bsrc, GstCaps * caps)
 
 	arv_camera_get_region (gst_aravis->camera, NULL, NULL, &width, &height, &error);
 	use_frame_rate = arv_camera_is_frame_rate_available (gst_aravis->camera, NULL) &&
-                gst_aravis->trigger_source == NULL;
+			 gst_aravis->trigger_source == NULL;
 
 	if (use_frame_rate)
 		if (!error) frame_rate = arv_camera_get_frame_rate (gst_aravis->camera, &error);
@@ -656,10 +670,10 @@ gst_aravis_fixate_caps (GstBaseSrc * bsrc, GstCaps * caps)
 	GST_OBJECT_UNLOCK (gst_aravis);
 	if (error) {
 		GST_ELEMENT_ERROR (gst_aravis, RESOURCE, READ,
-			(_("Could not read camera \"%s\": %s"),
-			 gst_aravis->camera_name ? gst_aravis->camera_name : "",
-			 error->message),
-			(NULL));
+				   (_ ("Could not read camera \"%s\": %s"),
+				    gst_aravis->camera_name ? gst_aravis->camera_name : "",
+				    error->message),
+				   (NULL));
 		g_error_free (error);
 	} else {
 		structure = gst_caps_get_structure (caps, 0);
@@ -673,7 +687,7 @@ gst_aravis_fixate_caps (GstBaseSrc * bsrc, GstCaps * caps)
 		GST_LOG_OBJECT (gst_aravis, "Fixate caps");
 	}
 
-	return GST_BASE_SRC_CLASS(gst_aravis_parent_class)->fixate(bsrc, caps);
+	return GST_BASE_SRC_CLASS (gst_aravis_parent_class)->fixate (bsrc, caps);
 }
 
 static void
@@ -697,7 +711,7 @@ gst_aravis_init (GstAravis *gst_aravis)
 	gst_aravis->packet_delay = -1;
 	gst_aravis->packet_size = -1;
 	gst_aravis->auto_packet_size = FALSE;
-        gst_aravis->packet_resend = TRUE;
+	gst_aravis->packet_resend = TRUE;
 	gst_aravis->num_arv_buffers = GST_ARAVIS_DEFAULT_N_BUFFERS;
 	gst_aravis->payload = 0;
 	gst_aravis->usb_mode = ARV_UV_USB_MODE_DEFAULT;
@@ -714,7 +728,7 @@ gst_aravis_init (GstAravis *gst_aravis)
 }
 
 static void
-gst_aravis_finalize (GObject * object)
+gst_aravis_finalize (GObject *object)
 {
 	GstAravis *gst_aravis = GST_ARAVIS (object);
 	ArvCamera *camera;
@@ -727,7 +741,7 @@ gst_aravis_finalize (GObject * object)
 	all_caps = g_steal_pointer (&gst_aravis->all_caps);
 	g_clear_pointer (&gst_aravis->camera_name, g_free);
 	g_clear_pointer (&gst_aravis->features, g_free);
-        g_clear_pointer (&gst_aravis->trigger_source, g_free);
+	g_clear_pointer (&gst_aravis->trigger_source, g_free);
 	GST_OBJECT_UNLOCK (gst_aravis);
 
 	if (camera != NULL)
@@ -741,8 +755,7 @@ gst_aravis_finalize (GObject * object)
 }
 
 static void
-gst_aravis_set_property (GObject * object, guint prop_id,
-			 const GValue * value, GParamSpec * pspec)
+gst_aravis_set_property (GObject *object, guint prop_id, const GValue *value, GParamSpec *pspec)
 {
 	GError *error = NULL;
 	GstAravis *gst_aravis = GST_ARAVIS (object);
@@ -752,7 +765,7 @@ gst_aravis_set_property (GObject * object, guint prop_id,
 	switch (prop_id) {
 		gboolean notify;
 		case PROP_CAMERA_NAME:
-                        notify= FALSE;
+			notify = FALSE;
 			GST_OBJECT_LOCK (gst_aravis);
 			/* check if we are currently active
 			   prevent setting camera and other values to something not representing the active camera */
@@ -765,7 +778,7 @@ gst_aravis_set_property (GObject * object, guint prop_id,
 			GST_LOG_OBJECT (gst_aravis, "Set camera name to %s", gst_aravis->camera_name);
 			GST_OBJECT_UNLOCK (gst_aravis);
 			if (error)
-                                gst_aravis_init_error (gst_aravis, error);
+				gst_aravis_init_error (gst_aravis, error);
 			if (notify)
 				g_object_notify_by_pspec (G_OBJECT (gst_aravis), properties[PROP_CAMERA]);
 			break;
@@ -818,21 +831,21 @@ gst_aravis_set_property (GObject * object, guint prop_id,
 			gst_aravis->packet_delay = g_value_get_int64 (value);
 			GST_OBJECT_UNLOCK (gst_aravis);
 			break;
-                case PROP_PACKET_SIZE:
-                        gst_aravis->packet_size = g_value_get_int (value);
-                        break;
-                case PROP_AUTO_PACKET_SIZE:
-                        gst_aravis->auto_packet_size = g_value_get_boolean (value);
-                        break;
-                case PROP_PACKET_RESEND:
-                        gst_aravis->packet_resend = g_value_get_boolean (value);
-                        break;
-                case PROP_FEATURES:
+		case PROP_PACKET_SIZE:
+			gst_aravis->packet_size = g_value_get_int (value);
+			break;
+		case PROP_AUTO_PACKET_SIZE:
+			gst_aravis->auto_packet_size = g_value_get_boolean (value);
+			break;
+		case PROP_PACKET_RESEND:
+			gst_aravis->packet_resend = g_value_get_boolean (value);
+			break;
+		case PROP_FEATURES:
 			GST_OBJECT_LOCK (gst_aravis);
 			g_free (gst_aravis->features);
-                        gst_aravis->features = g_value_dup_string (value);
+			gst_aravis->features = g_value_dup_string (value);
 			GST_OBJECT_UNLOCK (gst_aravis);
-                        break;
+			break;
 		case PROP_NUM_ARV_BUFFERS:
 			gst_aravis->num_arv_buffers = g_value_get_int (value);
 			break;
@@ -841,7 +854,7 @@ gst_aravis_set_property (GObject * object, guint prop_id,
 			break;
 		case PROP_TRIGGER:
 			GST_OBJECT_LOCK (gst_aravis);
-                        g_free (gst_aravis->trigger_source);
+			g_free (gst_aravis->trigger_source);
 			gst_aravis->trigger_source = g_strdup (g_value_get_string (value));
 			GST_OBJECT_UNLOCK (gst_aravis);
 			break;
@@ -852,8 +865,7 @@ gst_aravis_set_property (GObject * object, guint prop_id,
 }
 
 static void
-gst_aravis_get_property (GObject * object, guint prop_id, GValue * value,
-			 GParamSpec * pspec)
+gst_aravis_get_property (GObject *object, guint prop_id, GValue *value, GParamSpec *pspec)
 {
 	GstAravis *gst_aravis = GST_ARAVIS (object);
 
@@ -879,7 +891,7 @@ gst_aravis_get_property (GObject * object, guint prop_id, GValue * value,
 			GST_OBJECT_LOCK (gst_aravis);
 			if (!gst_aravis->gain_auto_set && gst_aravis->camera != NULL &&
 			    arv_camera_is_gain_auto_available (gst_aravis->camera, NULL)) {
-				gst_aravis->gain_auto = arv_camera_get_gain_auto(gst_aravis->camera, NULL);
+				gst_aravis->gain_auto = arv_camera_get_gain_auto (gst_aravis->camera, NULL);
 			}
 			g_value_set_enum (value, gst_aravis->gain_auto);
 			GST_OBJECT_UNLOCK (gst_aravis);
@@ -893,7 +905,7 @@ gst_aravis_get_property (GObject * object, guint prop_id, GValue * value,
 			GST_OBJECT_LOCK (gst_aravis);
 			if (!gst_aravis->exposure_auto_set && gst_aravis->camera != NULL &&
 			    arv_camera_is_exposure_auto_available (gst_aravis->camera, NULL)) {
-				gst_aravis->exposure_auto = arv_camera_get_exposure_time_auto(gst_aravis->camera, NULL);
+				gst_aravis->exposure_auto = arv_camera_get_exposure_time_auto (gst_aravis->camera, NULL);
 			}
 			g_value_set_enum (value, gst_aravis->exposure_auto);
 			GST_OBJECT_UNLOCK (gst_aravis);
@@ -925,15 +937,15 @@ gst_aravis_get_property (GObject * object, guint prop_id, GValue * value,
 			g_value_set_int64 (value, gst_aravis->packet_delay);
 			GST_OBJECT_UNLOCK (gst_aravis);
 			break;
-        	case PROP_PACKET_SIZE:
-                        g_value_set_int (value, gst_aravis->packet_size);
-                        break;
-        	case PROP_AUTO_PACKET_SIZE:
-                        g_value_set_boolean (value, gst_aravis->auto_packet_size);
-                        break;
-        	case PROP_PACKET_RESEND:
-                        g_value_set_boolean (value, gst_aravis->packet_resend);
-                        break;
+		case PROP_PACKET_SIZE:
+			g_value_set_int (value, gst_aravis->packet_size);
+			break;
+		case PROP_AUTO_PACKET_SIZE:
+			g_value_set_boolean (value, gst_aravis->auto_packet_size);
+			break;
+		case PROP_PACKET_RESEND:
+			g_value_set_boolean (value, gst_aravis->packet_resend);
+			break;
 		case PROP_FEATURES:
 			g_value_set_string (value, gst_aravis->features);
 			break;
@@ -941,13 +953,13 @@ gst_aravis_get_property (GObject * object, guint prop_id, GValue * value,
 			g_value_set_int (value, gst_aravis->num_arv_buffers);
 			break;
 		case PROP_USB_MODE:
-			g_value_set_enum(value, gst_aravis->usb_mode);
+			g_value_set_enum (value, gst_aravis->usb_mode);
 			break;
 		case PROP_STREAM:
 			GST_OBJECT_LOCK (gst_aravis);
 			g_value_set_object (value, gst_aravis->stream);
 			GST_OBJECT_UNLOCK (gst_aravis);
-                        break;
+			break;
 		case PROP_TRIGGER:
 			GST_OBJECT_LOCK (gst_aravis);
 			g_value_set_string (value, gst_aravis->trigger_source);
@@ -965,23 +977,19 @@ gst_aravis_query (GstBaseSrc *bsrc, GstQuery *query)
 	GstAravis *src = GST_ARAVIS (bsrc);
 	gboolean res = FALSE;
 
-	switch (GST_QUERY_TYPE (query))
-	{
-		case GST_QUERY_LATENCY:
-		{
+	switch (GST_QUERY_TYPE (query)) {
+		case GST_QUERY_LATENCY: {
 			GstClockTime min_latency;
 			GstClockTime max_latency;
 
 			/* device must be open */
-			if (!src->stream)
-			{
+			if (!src->stream) {
 				GST_WARNING_OBJECT (src, "Can't give latency since device isn't open !");
 				goto done;
 			}
 
 			/* we must have a framerate */
-			if (src->frame_rate <= 0.0 || src->trigger_source != NULL)
-			{
+			if (src->frame_rate <= 0.0 || src->trigger_source != NULL) {
 				GST_WARNING_OBJECT (src, "Can't give latency since framerate isn't fixated !");
 				goto done;
 			}
@@ -1003,8 +1011,7 @@ gst_aravis_query (GstBaseSrc *bsrc, GstQuery *query)
 			res = TRUE;
 			break;
 		}
-		default:
-		{
+		default: {
 			res = GST_BASE_SRC_CLASS (gst_aravis_parent_class)->query (bsrc, query);
 			break;
 		}
@@ -1016,7 +1023,7 @@ done:
 }
 
 static void
-gst_aravis_class_init (GstAravisClass * klass)
+gst_aravis_class_init (GstAravisClass *klass)
 {
 	GObjectClass *gobject_class = G_OBJECT_CLASS (klass);
 	GstElementClass *element_class = GST_ELEMENT_CLASS (klass);
@@ -1136,24 +1143,25 @@ gst_aravis_class_init (GstAravisClass * klass)
 				     ARV_TYPE_STREAM,
 				     G_PARAM_READABLE | G_PARAM_STATIC_STRINGS);
 	properties[PROP_TRIGGER] =
-                g_param_spec_string("trigger",
-                                    "Configure the trigger mode",
-                                    "Enable the trigger mode using the given source",
-                                    NULL,
-                                    G_PARAM_READWRITE | G_PARAM_STATIC_STRINGS);
+		g_param_spec_string ("trigger",
+				     "Configure the trigger mode",
+				     "Enable the trigger mode using the given source",
+				     NULL,
+				     G_PARAM_READWRITE | G_PARAM_STATIC_STRINGS);
 
 	g_object_class_install_properties (gobject_class,
 					   G_N_ELEMENTS (properties),
 					   properties);
 
-        gst_aravis_signals[SIGNAL_SOFTWARE_TRIGGER] =
-                g_signal_new ("software-trigger", G_TYPE_FROM_CLASS (klass),
-                              G_SIGNAL_RUN_LAST | G_SIGNAL_ACTION,
-                              G_STRUCT_OFFSET (GstAravisClass,
-                                               software_trigger), NULL, NULL, NULL,
-                              G_TYPE_NONE, 0);
+	gst_aravis_signals[SIGNAL_SOFTWARE_TRIGGER] =
+		g_signal_new ("software-trigger", G_TYPE_FROM_CLASS (klass),
+			      G_SIGNAL_RUN_LAST | G_SIGNAL_ACTION,
+			      G_STRUCT_OFFSET (GstAravisClass,
+					       software_trigger),
+			      NULL, NULL, NULL,
+			      G_TYPE_NONE, 0);
 
-        GST_DEBUG_CATEGORY_INIT (aravis_debug, "aravissrc", 0, "Aravis interface");
+	GST_DEBUG_CATEGORY_INIT (aravis_debug, "aravissrc", 0, "Aravis interface");
 
 	gst_element_class_set_details_simple (element_class,
 					      "Aravis Video Source",
@@ -1174,13 +1182,13 @@ gst_aravis_class_init (GstAravisClass * klass)
 
 	gstpushsrc_class->create = GST_DEBUG_FUNCPTR (gst_aravis_create);
 
-        klass->software_trigger = gst_aravis_software_trigger;
+	klass->software_trigger = gst_aravis_software_trigger;
 }
 
 static gboolean
-plugin_init (GstPlugin * plugin)
+plugin_init (GstPlugin *plugin)
 {
-        return gst_element_register (plugin, "aravissrc", GST_RANK_NONE, GST_TYPE_ARAVIS);
+	return gst_element_register (plugin, "aravissrc", GST_RANK_NONE, GST_TYPE_ARAVIS);
 }
 
 #define PACKAGE "aravis"
